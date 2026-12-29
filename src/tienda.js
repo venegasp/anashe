@@ -1,9 +1,10 @@
 import { html, pesos, fecha } from './html.js';
 import { config } from './config.js';
-import { dibujo, fondo } from './dibujos.js';
+import { dibujo, fondo, textoSobre } from './dibujos.js';
+import { fotosDe } from './db.js';
 import { ESTADOS, PROVINCIAS, total, codigo } from './pedidos.js';
 
-export function pagina(titulo, cuerpo, { privada = false, descripcion = '' } = {}) {
+export function pagina(titulo, cuerpo, { privada = false, descripcion = '', color = '' } = {}) {
   return html`<!doctype html>
 <html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${titulo ? `${titulo} · ${config.tienda}` : `${config.tienda}, ropa por encargo`}</title>
@@ -12,7 +13,7 @@ ${(privada || config.prueba) && html`<meta name="robots" content="noindex">`}
 <link rel="preload" href="/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/estilo.css"></head>
 <body>
 ${config.prueba && html`<p class="prueba">Tienda en prueba: los productos y precios son de ejemplo.</p>`}
-<header class="cabeza"><a class="marca" href="/">${config.tienda}</a>
+<header class="cabeza" ${color && html`style="background:${color};color:${textoSobre(color)}"`}><a class="marca" href="/">${config.tienda}</a>
 <nav><a href="/como-funciona">Cómo funciona</a><a href="/arrepentimiento">Botón de arrepentimiento</a></nav></header>
 <main>${cuerpo}</main>
 <footer class="pie"><div>${config.razon && html`<p>${config.razon}${config.cuit && ` · CUIT ${config.cuit}`}</p>`}${config.contacto && html`<p>${config.contacto}</p>`}
@@ -21,29 +22,40 @@ ${config.prueba && html`<p class="prueba">Tienda en prueba: los productos y prec
 </body></html>`;
 }
 
-const imagen = (p, prioridad) => p.foto
-  ? html`<img src="/fotos/${p.foto}" alt="${p.nombre}" ${prioridad ? '' : html`loading="lazy"`}>`
-  : dibujo(p);
+const foto = (p, archivo, prioridad, alt = p.nombre) => html`<img src="/fotos/${archivo}" alt="${alt}" ${prioridad ? '' : html`loading="lazy"`}>`;
+const imagen = (p, prioridad) => (p.foto ? foto(p, fotosDe(p)[0], prioridad) : dibujo(p));
 
-export function inicio(productos, categorias, activa) {
+const tarjetas = (lista, prioridad = 0) => html`<ul class="grilla">${lista.map((p, i) => html`<li><a href="/producto/${p.slug}">
+<div class="foto" style="background:${fondo(p)}">${imagen(p, i < prioridad)}${fotosDe(p)[1] && html`<span class="otra">${foto(p, fotosDe(p)[1], false, '')}</span>`}</div>
+<div class="pie-foto"><h3>${p.nombre}</h3><p class="precio">${pesos(p.precio)}</p></div><p class="nota">${p.talles.split(',').join('  ')}</p></a></li>`)}</ul>`;
+
+export function inicio(productos, categorias, activa, destacado) {
+  const c = destacado && fondo(destacado);
   return pagina(activa, html`
-<section class="intro"><h1>Elegís vos,<br>la conseguimos nosotros.</h1>
-<p>Encargás la prenda sin pagar. Confirmamos que haya stock en tu talle y recién ahí te mandamos el link de pago.</p></section>
+${destacado ? html`<section class="portada" style="background:${c};color:${textoSobre(c)}"><div class="portada-texto"><h1>Elegís vos,<br>la conseguimos<br>nosotros.</h1>
+<p>Encargás sin pagar. Cuando confirmamos que hay stock en tu talle, te mandamos el link de pago.</p></div>
+<a class="portada-prenda ${destacado.foto ? 'con-foto' : ''}" href="/producto/${destacado.slug}">${imagen(destacado, true)}<span><strong>${destacado.nombre}</strong> ${pesos(destacado.precio)}</span></a></section>`
+    : html`<h1 class="titulo">${activa || 'Catálogo'}</h1>`}
 <nav class="filtros" aria-label="Categorías"><a href="/" ${!activa && html`aria-current="page"`}>Todo</a>
 ${categorias.map((c) => html`<a href="/?categoria=${encodeURIComponent(c)}" ${c === activa && html`aria-current="page"`}>${c}</a>`)}</nav>
-<ul class="grilla">${productos.map((p, i) => html`<li><a href="/producto/${p.slug}">
-<div class="foto" style="background:${fondo(p)}">${imagen(p, i < 4)}</div>
-<h2>${p.nombre}</h2><p class="precio">${pesos(p.precio)}</p></a></li>`)}</ul>
-${!productos.length && html`<p>No hay productos en esta categoría. <a href="/">Ver todo</a></p>`}`);
+${tarjetas(productos, destacado ? 0 : 4)}
+${!productos.length && html`<p>No hay productos en esta categoría. <a href="/">Ver todo</a></p>`}
+${!activa && html`<section class="como"><h2>Cómo se encarga</h2><ol>
+<li><strong>Elegís prenda y talle</strong><p>Dejás tu dirección. No pagás nada todavía.</p></li>
+<li><strong>Confirmamos el stock</strong><p>Le preguntamos al proveedor y te avisamos por WhatsApp.</p></li>
+<li><strong>Pagás y te llega</strong><p>Con Mercado Pago, y al plazo que figura en cada prenda.</p></li></ol></section>`}`, { color: c });
 }
 
 const campo = (n, etiqueta, d, extra) => html`<label>${etiqueta}<input name="${n}" value="${d[n]}" required ${extra}></label>`;
 
-export function producto(p, { error = '', datos = {} } = {}) {
+export function producto(p, { error = '', datos = {}, otros = [] } = {}) {
+  const fotos = fotosDe(p);
   const talles = p.talles.split(',');
   const elegido = datos.talle ?? (talles.length === 1 ? talles[0] : '');
   return pagina(p.nombre, html`
-<div class="ficha"><div class="foto" style="background:${fondo(p)}">${imagen(p, true)}</div>
+<div class="ficha"><div class="galeria ${fotos.length > 1 ? 'varias' : ''}" ${fotos.length > 1 && html`tabindex="0" role="region" aria-label="Fotos de ${p.nombre}"`}>${fotos.length
+    ? fotos.map((f, i) => html`<div class="foto" style="background:${fondo(p)}">${foto(p, f, i === 0, `${p.nombre}, foto ${i + 1} de ${fotos.length}`)}</div>`)
+    : html`<div class="foto" style="background:${fondo(p)}">${dibujo(p)}</div>`}</div>
 <div class="detalle"><p class="miga"><a href="/?categoria=${encodeURIComponent(p.categoria)}">${p.categoria}</a></p>
 <h1>${p.nombre}</h1><p class="precio">${pesos(p.precio)}</p><p>${p.descripcion}</p>
 <form method="post" action="/producto/${p.slug}#encargo" id="encargo">
@@ -62,7 +74,8 @@ ${campo('cp', 'Código postal', datos, html`autocomplete="postal-code" maxlength
 <label>Comentario (opcional)<textarea name="comentario" rows="2" maxlength="500">${datos.comentario}</textarea></label>
 <label class="trampa" aria-hidden="true">Web<input name="web" tabindex="-1" autocomplete="off"></label></fieldset>
 <button>Encargar</button><p class="nota">Ahora no se cobra nada. Usamos tus datos sólo para gestionar este pedido.</p>
-</form></div></div>`, { descripcion: `${p.nombre}. ${p.descripcion}` });
+</form></div></div>
+${otros.length > 0 && html`<section class="otros"><h2>Más para ver</h2>${tarjetas(otros)}</section>`}`, { descripcion: `${p.nombre}. ${p.descripcion}` });
 }
 
 const PASOS = ['nuevo', 'a_pagar', 'pagado', 'comprado', 'despachado', 'entregado'];

@@ -1,6 +1,7 @@
 import { html, pesos, fecha } from './html.js';
 import { config } from './config.js';
 import { dibujo, fondo, DIBUJOS } from './dibujos.js';
+import { fotosDe } from './db.js';
 import { ESTADOS, siguientes, total, margen, codigo, comisionDe } from './pedidos.js';
 
 const marco = (titulo, cuerpo, activa) => html`<!doctype html>
@@ -72,7 +73,7 @@ ${!siguientes(p.estado).length && html`<p>Este pedido está cerrado.</p>`}
 }
 
 export const productos = (lista) => marco('Productos', html`<h1>Productos</h1><p><a class="boton" href="/admin/producto/nuevo">Agregar producto</a></p>
-${tabla(['', 'Producto', 'Categoría', '#Precio', '#Costo', '#Margen por venta', 'Visible'], lista.map((p) => html`<tr><td><div class="mini" style="background:${fondo(p)}">${p.foto ? html`<img src="/fotos/${p.foto}" alt="">` : dibujo(p)}</div></td><td><a href="/admin/producto/${p.id}">${p.nombre}</a></td><td>${p.categoria}</td><td class="n">${pesos(p.precio)}</td><td class="n">${pesos(p.costo)}</td><td class="n">${pesos(p.precio + config.envio - p.costo - config.envio - comisionDe(p.precio + config.envio))}</td><td>${p.activo ? 'Sí' : 'No'}</td></tr>`))}
+${tabla(['', 'Producto', 'Categoría', '#Precio', '#Costo', '#Margen por venta', 'Visible'], lista.map((p) => html`<tr><td><div class="mini" style="background:${fondo(p)}">${p.foto ? html`<img src="/fotos/${fotosDe(p)[0]}" alt="">` : dibujo(p)}</div></td><td><a href="/admin/producto/${p.id}">${p.nombre}</a></td><td>${p.categoria}</td><td class="n">${pesos(p.precio)}</td><td class="n">${pesos(p.costo)}</td><td class="n">${pesos(p.precio + config.envio - p.costo - config.envio - comisionDe(p.precio + config.envio))}</td><td>${p.activo ? 'Sí' : 'No'}</td></tr>`))}
 <p class="nota">El margen descuenta la comisión de Mercado Pago (${String(config.comisionMP).replace('.', ',')}% + IVA) y supone que el envío te cuesta lo mismo que cobrás.</p>`, 'Productos');
 
 export function producto(p, error) {
@@ -84,10 +85,13 @@ ${c('nombre', 'Nombre', html`required maxlength="100"`)}${c('categoria', 'Catego
 <div class="par">${c('precio', 'Precio de venta', html`type="number" min="1" required`)}${c('costo', 'Lo que te cuesta', html`type="number" min="0" required`)}</div>
 <div class="par">${c('dias_min', 'Días hábiles, mínimo', html`type="number" min="1" required`)}${c('dias_max', 'Días hábiles, máximo', html`type="number" min="1" required`)}</div>
 ${c('proveedor', 'Proveedor (no se muestra)', html`maxlength="80"`)}${c('proveedor_url', 'Link del producto en el proveedor (no se muestra)', html`type="url"`)}
-<label>Foto (JPG, PNG o WebP, hasta 5 MB)<input type="file" name="foto" accept="image/jpeg,image/png,image/webp"></label>
+${p.foto && html`<fieldset class="fotos"><legend>Fotos cargadas</legend>${fotosDe(p).map((f, i) => html`<div><img src="/fotos/${f}" alt="Foto ${i + 1}">
+<label class="tilde"><input type="radio" name="portada" value="${f}" ${i === 0 && html`checked`}> Portada</label><label class="tilde"><input type="checkbox" name="quitar" value="${f}"> Quitar</label></div>`)}</fieldset>`}
+<label>Agregar fotos (JPG, PNG o WebP, hasta 5 MB cada una, 8 por producto)<input type="file" name="foto" multiple accept="image/jpeg,image/png,image/webp"></label>
 <div class="par"><label>Dibujo si no hay foto<select name="dibujo">${DIBUJOS.map((d) => html`<option ${d === p.dibujo && html`selected`}>${d}</option>`)}</select></label>
 <div class="par">${c('color', 'Prenda', html`type="color"`)}${c('fondo', 'Fondo', html`type="color"`)}</div></div>
-<label class="tilde"><input type="checkbox" name="activo" ${p.activo ? html`checked` : ''}> Visible en la tienda</label></fieldset><button>Guardar</button></form></div>`, 'Productos');
+<label class="tilde"><input type="checkbox" name="activo" ${p.activo ? html`checked` : ''}> Visible en la tienda</label>
+<label class="tilde"><input type="checkbox" name="destacado" ${p.destacado ? html`checked` : ''}> Mostrar en grande en la portada (reemplaza al actual)</label></fieldset><button>Guardar</button></form></div>`, 'Productos');
 }
 
 const pct = (a, b) => (b ? (a / b * 100).toLocaleString('es-AR', { maximumFractionDigits: 1 }) + '%' : '–');

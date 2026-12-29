@@ -13,11 +13,20 @@ const FORMAS = {
   campera: `<path fill="{c}" d="M76 38 L48 50 Q36 56 32 72 L20 140 L46 146 L54 108 V156 H146 V108 L154 146 L180 140 L168 72 Q164 56 152 50 L124 38 V26 H76Z"/><path ${L} d="M100 26 V156 M76 38 H124 M54 66 Q78 72 100 66 Q122 72 146 66 M54 90 Q78 96 100 90 Q122 96 146 90 M54 114 Q78 120 100 114 Q122 120 146 114 M54 138 Q78 144 100 138 Q122 144 146 138 M30 84 L56 90 M170 84 L144 90 M26 108 L52 114 M174 108 L148 114 M22 130 L48 136 M178 130 L152 136 M54 108 L56 70 M146 108 L144 70 M66 122 L74 136 M134 122 L126 136"/>`,
   gorra: `<path fill="{c}" d="M34 116 Q34 58 92 56 Q146 58 148 112 Q182 116 188 134 Q168 142 138 130 Q88 118 34 122Z"/><path ${L} d="M34 116 Q90 106 148 112 M92 56 Q70 78 70 110 M92 56 Q122 76 124 110 M86 56 Q92 50 98 56 M148 112 Q142 122 138 130 M156 119 Q172 123 180 132"/>`,
 };
+// Luminancia relativa (WCAG), para elegir texto y costuras que se lean sobre cada color.
+function luz(c) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+export const textoSobre = (c) => (luz(c) > 0.18 ? '#17181c' : '#ffffff');
+
 export const DIBUJOS = Object.keys(FORMAS);
 const color = (c, def) => (/^#[0-9a-f]{6}$/i.test(c) ? c : def);
 
 export function dibujo(p) {
-  const f = (FORMAS[p.dibujo] ?? FORMAS.remera).replaceAll('{c}', color(p.color, '#17181c'));
+  const c = color(p.color, '#17181c');
+  let f = (FORMAS[p.dibujo] ?? FORMAS.remera).replaceAll('{c}', c);
+  if (luz(c) < 0.05) f = f.replaceAll('stroke="#000" stroke-opacity=".28"', 'stroke="#fff" stroke-opacity=".34"');
   return crudo(`<svg viewBox="0 0 200 200" aria-hidden="true">${f}</svg>`);
 }
 export const fondo = (p) => color(p.fondo, '#c9d3dc');

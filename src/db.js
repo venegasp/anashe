@@ -79,6 +79,13 @@ CREATE TABLE IF NOT EXISTS arrepentimientos (
 );
 `);
 
+// Columnas agregadas después de la primera versión.
+if (!db.prepare('PRAGMA table_info(productos)').all().some((c) => c.name === 'destacado'))
+  db.exec('ALTER TABLE productos ADD COLUMN destacado INTEGER NOT NULL DEFAULT 0');
+
+/** Fotos del producto, la portada primero. Se guardan separadas por coma en la columna foto. */
+export const fotosDe = (p) => (p.foto ? p.foto.split(',') : []);
+
 const DEMO = [
   ['Buzo canguro pesado', 'Buzos', 'buzo', '#17181c', '#e8b44a', 'Algodón frisado de 400 g. Calce amplio, capucha doble.', 'S,M,L,XL', 125000, 95000],
   ['Remera boxy', 'Remeras', 'remera', '#f3f4f6', '#2f5d50', 'Algodón de 240 g. Corte recto y corto, cuello alto.', 'S,M,L,XL', 58000, 41000],

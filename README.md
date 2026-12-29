@@ -33,6 +33,10 @@ Avisa cada encargo, pago, cambio de estado y arrepentimiento. Las visitas llegan
 4. Correr `npm run telegram`. Muestra la línea `TELEGRAM_CHAT=...` para agregar al `.env`.
 5. Correrlo otra vez: manda un aviso de prueba. Después, reiniciar la tienda.
 
+## Cargar fotos
+
+En el panel, **Productos** > el producto > **Agregar fotos**. La portada se elige ahí mismo. La segunda foto aparece al pasar el mouse. Conviene que sean verticales (4:5), de al menos 1200 px de ancho. Usar sólo fotos propias o autorizadas por el proveedor.
+
 ## Archivos
 
 - `server.js`: rutas, sesión del panel y seguridad

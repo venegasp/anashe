@@ -116,6 +116,16 @@ test('alta de producto con foto, y rechazo de archivos que no son imagen', async
   const p = db.prepare("SELECT * FROM productos WHERE slug='nandu'").get();
   assert.equal(p.talles, 'S,M');
   assert.equal((await fetch(`${base}/fotos/${p.foto}`)).headers.get('content-type'), 'image/png');
+
+  // Suma una segunda foto, la pone de portada, la destaca y después quita la primera.
+  const editar = async (cambios) => { const d = f(''); d.delete('foto'); for (const [k, v] of Object.entries(cambios)) d.set(k, v); assert.equal((await fetch(`${base}/admin/producto/${p.id}`, { method: 'POST', body: d, headers: panel, redirect: 'manual' })).status, 303); return db.prepare('SELECT * FROM productos WHERE id=?').get(p.id); };
+  const [una, dos] = (await editar({ foto: new Blob([Buffer.from('ffd8ff00', 'hex')]) })).foto.split(',');
+  assert.equal(una, p.foto);
+  const q = await editar({ portada: dos, destacado: 'on' });
+  assert.equal(q.foto, `${dos},${una}`); assert.equal(q.destacado, 1);
+  assert.match(await (await fetch(base)).text(), new RegExp(`portada-prenda con-foto" href="/producto/nandu"><img src="/fotos/${dos}`));
+  assert.equal((await editar({ quitar: una })).foto, dos);
+  assert.equal((await fetch(`${base}/fotos/${una}`)).status, 404);
 });
 
 test('normaliza teléfonos para WhatsApp', () => {

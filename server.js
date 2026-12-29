@@ -1,10 +1,10 @@
 import http from 'node:http';
 import { createHmac, randomBytes, timingSafeEqual, createHash } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { config } from './src/config.js';
-import { db, sembrar, slug } from './src/db.js';
+import { db, sembrar, slug, fotosDe } from './src/db.js';
 import * as P from './src/pedidos.js';
 import { avisarVisita } from './src/telegram.js';
 import * as mp from './src/mercadopago.js';
@@ -72,7 +72,7 @@ const EXT = (b) => b.subarray(0, 3).equals(Buffer.from([255, 216, 255])) ? 'jpg'
   : b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP' ? 'webp' : null;
 
 async function guardarProducto(actual, f) {
-  const d = { ...actual, activo: f.has('activo') ? 1 : 0 };
+  const d = { ...actual, activo: f.has('activo') ? 1 : 0, destacado: f.has('destacado') ? 1 : 0 };
   for (const k of ['nombre', 'categoria', 'descripcion', 'talles', 'proveedor', 'proveedor_url', 'dibujo', 'color', 'fondo']) d[k] = String(f.get(k) ?? '').trim();
   for (const k of ['precio', 'costo', 'dias_min', 'dias_max']) d[k] = Number(f.get(k) || NaN);
   const error = (m) => new Respuesta(A.producto(d, m), 422);
@@ -82,14 +82,21 @@ async function guardarProducto(actual, f) {
   if (![d.precio, d.costo, d.dias_min, d.dias_max].every((n) => Number.isSafeInteger(n) && n >= 0) || d.precio < 1) return error('Precio, costo y días van en números enteros.');
   if (d.dias_max < d.dias_min) return error('El plazo máximo no puede ser menor al mínimo.');
   if (d.proveedor_url && !/^https?:\/\//.test(d.proveedor_url)) return error('El link del proveedor tiene que empezar con https://');
-  const foto = f.get('foto');
-  if (foto && typeof foto !== 'string' && foto.size) {
-    const b = Buffer.from(await foto.arrayBuffer()), ext = EXT(b);
-    if (!ext) return error('La foto tiene que ser JPG, PNG o WebP.');
-    d.foto = `${randomBytes(8).toString('hex')}.${ext}`;
-    await writeFile(join(config.datos, 'fotos', d.foto), b);
+  const quitar = f.getAll('quitar'), portada = f.get('portada');
+  const quedan = fotosDe(actual).filter((x) => !quitar.includes(x)).sort((a, b) => (b === portada) - (a === portada));
+  const nuevas = [];
+  for (const x of f.getAll('foto')) {
+    if (typeof x === 'string' || !x.size) continue;
+    const b = Buffer.from(await x.arrayBuffer()), ext = EXT(b);
+    if (!ext) return error('Las fotos tienen que ser JPG, PNG o WebP.');
+    if (b.length > 5 * 1024 * 1024) return error('Cada foto puede pesar hasta 5 MB.');
+    nuevas.push([`${randomBytes(8).toString('hex')}.${ext}`, b]);
   }
-  const cols = ['nombre', 'categoria', 'descripcion', 'talles', 'precio', 'costo', 'dias_min', 'dias_max', 'proveedor', 'proveedor_url', 'foto', 'dibujo', 'color', 'fondo', 'activo'];
+  if (quedan.length + nuevas.length > 8) return error('Son hasta 8 fotos por producto.');
+  for (const [nombre, b] of nuevas) await writeFile(join(config.datos, 'fotos', nombre), b);
+  d.foto = [...quedan, ...nuevas.map((x) => x[0])].join(',');
+  const cols = ['nombre', 'categoria', 'descripcion', 'talles', 'precio', 'costo', 'dias_min', 'dias_max', 'proveedor', 'proveedor_url', 'foto', 'dibujo', 'color', 'fondo', 'activo', 'destacado'];
+  if (d.destacado) db.exec('UPDATE productos SET destacado=0');
   const vals = cols.map((c) => d[c] ?? '');
   if (actual.id) db.prepare(`UPDATE productos SET ${cols.map((c) => `${c}=?`)} WHERE id=?`).run(...vals, actual.id);
   else {
@@ -97,6 +104,7 @@ async function guardarProducto(actual, f) {
     if (db.prepare('SELECT 1 FROM productos WHERE slug=?').get(s)) s += '-' + randomBytes(2).toString('hex');
     db.prepare(`INSERT INTO productos (slug,${cols}) VALUES (?${',?'.repeat(cols.length)})`).run(s, ...vals);
   }
+  for (const x of quitar) if (fotosDe(actual).includes(x)) await rm(join(config.datos, 'fotos', x), { force: true });
   return ir('/admin/productos');
 }
 
@@ -127,17 +135,18 @@ async function atender(req) {
     const categorias = db.prepare('SELECT DISTINCT categoria c FROM productos WHERE activo=1 ORDER BY c').all().map((x) => x.c);
     const pedida = url.searchParams.get('categoria'), activa = categorias.includes(pedida) ? pedida : '';
     const lista = db.prepare("SELECT * FROM productos WHERE activo=1 AND (?='' OR categoria=?) ORDER BY id").all(activa, activa);
-    return new Respuesta(T.inicio(lista, categorias, activa));
+    return new Respuesta(T.inicio(lista, categorias, activa, activa ? null : lista.find((p) => p.destacado) ?? lista[0]));
   }
   if ((m = ruta.match(/^\/producto\/([a-z0-9-]+)$/))) {
     const p = db.prepare('SELECT * FROM productos WHERE slug=? AND activo=1').get(m[1]);
     if (!p) return noEsta();
-    if (!post) return new Respuesta(T.producto(p), 200, contarVisita(req, p));
+    const otros = db.prepare('SELECT * FROM productos WHERE activo=1 AND id<>? ORDER BY categoria<>?, id LIMIT 4').all(p.id, p.categoria);
+    if (!post) return new Respuesta(T.producto(p, { otros }), 200, contarVisita(req, p));
     const datos = Object.fromEntries(await formulario(req));
     if (datos.web) return ir('/');
     limitar(req, 'encargo', 10, 60);
     try { return ir(`/pedido/${P.crearPedido(p, datos, origenDe(req)).token}`); }
-    catch (e) { if (e instanceof Aviso) return new Respuesta(T.producto(p, { error: e.message, datos }), 422); throw e; }
+    catch (e) { if (e instanceof Aviso) return new Respuesta(T.producto(p, { error: e.message, datos, otros }), 422); throw e; }
   }
   if (!post && (m = ruta.match(/^\/pedido\/([0-9a-f]{32})$/))) { const p = P.porToken(m[1]); return p ? new Respuesta(T.estadoPedido(p)) : noEsta(); }
   if (!post && ruta === '/como-funciona') return new Respuesta(T.comoFunciona());
@@ -169,7 +178,7 @@ async function panel(req, ruta, post) {
   if ((m = ruta.match(/^\/admin\/producto\/(nuevo|\d+)$/))) {
     const p = m[1] === 'nuevo' ? { dias_min: 7, dias_max: 12, dibujo: 'remera', color: '#17181c', fondo: '#c9d3dc', activo: 1 } : db.prepare('SELECT * FROM productos WHERE id=?').get(Number(m[1]));
     if (!p) return noEsta();
-    return post ? guardarProducto(p, await formulario(req, 6 * 1024 * 1024)) : new Respuesta(A.producto(p));
+    return post ? guardarProducto(p, await formulario(req, 42 * 1024 * 1024)) : new Respuesta(A.producto(p));
   }
   if ((m = ruta.match(/^\/admin\/pedido\/(\d+)(?:\/(confirmar|estado|costos))?$/))) {
     const p = P.porId(Number(m[1]));
