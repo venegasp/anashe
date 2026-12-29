@@ -13,7 +13,7 @@ const numero = (nombre, porDefecto) => {
 export const config = {
   puerto: numero('PORT', 3000),
   urlBase: (e.URL_BASE || 'http://localhost:3000').replace(/\/$/, ''),
-  tienda: e.NOMBRE_TIENDA || 'Anashe',
+  tienda: e.NOMBRE_TIENDA || 'Offshoot Hype',
   claveAdmin: e.ADMIN_CLAVE || randomBytes(6).toString('hex'),
   claveGenerada: !e.ADMIN_CLAVE,
   prueba: e.MODO_PRUEBA !== '0',

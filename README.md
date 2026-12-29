@@ -1,4 +1,4 @@
-# Tienda por encargo
+# Offshoot Hype
 
 Tienda de ropa sin stock propio: el cliente encarga, se confirma el stock con el proveedor y recién ahí se cobra.
 
@@ -36,6 +36,10 @@ Avisa cada encargo, pago, cambio de estado y arrepentimiento. Las visitas llegan
 ## Cargar fotos
 
 En el panel, **Productos** > el producto > **Agregar fotos**. La portada se elige ahí mismo. La segunda foto aparece al pasar el mouse. Conviene que sean verticales (4:5), de al menos 1200 px de ancho. Usar sólo fotos propias o autorizadas por el proveedor.
+
+## Diseño
+
+Estética de web de 1997: negro, gris de ventana, amarillo de link y azul de barra. Los colores y relieves están al principio de `public/estilo.css`; el panel usa `public/panel.css`, aparte. El logo son imágenes de 1 bit (`cartel.png`, `cartel-cel.png`, `logo.png`). El eslogan se cambia en `LEMA`, en `src/tienda.js`.
 
 ## Archivos
 

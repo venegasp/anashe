@@ -1,12 +1,12 @@
 import { html, pesos, fecha } from './html.js';
 import { config } from './config.js';
-import { dibujo, fondo, DIBUJOS } from './dibujos.js';
+import { dibujo, DIBUJOS } from './dibujos.js';
 import { fotosDe } from './db.js';
 import { ESTADOS, siguientes, total, margen, codigo, comisionDe } from './pedidos.js';
 
 const marco = (titulo, cuerpo, activa) => html`<!doctype html>
 <html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>${titulo} · Panel</title><link rel="stylesheet" href="/estilo.css"></head><body class="panel">
+<title>${titulo} · Panel</title><link rel="stylesheet" href="/panel.css"></head><body class="panel">
 <header class="cabeza"><a class="marca" href="/admin">${config.tienda}</a>${activa && html`<nav>
 ${[['/admin', 'Pedidos'], ['/admin/productos', 'Productos'], ['/admin/estudio', 'Estudio de mercado']].map(([u, t]) => html`<a href="${u}" ${t === activa && html`aria-current="page"`}>${t}</a>`)}
 <a href="/">Ver tienda</a><form method="post" action="/admin/salir"><button class="enlace">Salir</button></form></nav>`}</header><main>${cuerpo}</main></body></html>`;
@@ -73,7 +73,7 @@ ${!siguientes(p.estado).length && html`<p>Este pedido está cerrado.</p>`}
 }
 
 export const productos = (lista) => marco('Productos', html`<h1>Productos</h1><p><a class="boton" href="/admin/producto/nuevo">Agregar producto</a></p>
-${tabla(['', 'Producto', 'Categoría', '#Precio', '#Costo', '#Margen por venta', 'Visible'], lista.map((p) => html`<tr><td><div class="mini" style="background:${fondo(p)}">${p.foto ? html`<img src="/fotos/${fotosDe(p)[0]}" alt="">` : dibujo(p)}</div></td><td><a href="/admin/producto/${p.id}">${p.nombre}</a></td><td>${p.categoria}</td><td class="n">${pesos(p.precio)}</td><td class="n">${pesos(p.costo)}</td><td class="n">${pesos(p.precio + config.envio - p.costo - config.envio - comisionDe(p.precio + config.envio))}</td><td>${p.activo ? 'Sí' : 'No'}</td></tr>`))}
+${tabla(['', 'Producto', 'Categoría', '#Precio', '#Costo', '#Margen por venta', 'Visible'], lista.map((p) => html`<tr><td><div class="mini">${p.foto ? html`<img src="/fotos/${fotosDe(p)[0]}" alt="">` : dibujo(p)}</div></td><td><a href="/admin/producto/${p.id}">${p.nombre}</a></td><td>${p.categoria}</td><td class="n">${pesos(p.precio)}</td><td class="n">${pesos(p.costo)}</td><td class="n">${pesos(p.precio + config.envio - p.costo - config.envio - comisionDe(p.precio + config.envio))}</td><td>${p.activo ? 'Sí' : 'No'}</td></tr>`))}
 <p class="nota">El margen descuenta la comisión de Mercado Pago (${String(config.comisionMP).replace('.', ',')}% + IVA) y supone que el envío te cuesta lo mismo que cobrás.</p>`, 'Productos');
 
 export function producto(p, error) {
@@ -89,7 +89,7 @@ ${p.foto && html`<fieldset class="fotos"><legend>Fotos cargadas</legend>${fotosD
 <label class="tilde"><input type="radio" name="portada" value="${f}" ${i === 0 && html`checked`}> Portada</label><label class="tilde"><input type="checkbox" name="quitar" value="${f}"> Quitar</label></div>`)}</fieldset>`}
 <label>Agregar fotos (JPG, PNG o WebP, hasta 5 MB cada una, 8 por producto)<input type="file" name="foto" multiple accept="image/jpeg,image/png,image/webp"></label>
 <div class="par"><label>Dibujo si no hay foto<select name="dibujo">${DIBUJOS.map((d) => html`<option ${d === p.dibujo && html`selected`}>${d}</option>`)}</select></label>
-<div class="par">${c('color', 'Prenda', html`type="color"`)}${c('fondo', 'Fondo', html`type="color"`)}</div></div>
+${c('color', 'Color del dibujo', html`type="color"`)}</div>
 <label class="tilde"><input type="checkbox" name="activo" ${p.activo ? html`checked` : ''}> Visible en la tienda</label>
 <label class="tilde"><input type="checkbox" name="destacado" ${p.destacado ? html`checked` : ''}> Mostrar en grande en la portada (reemplaza al actual)</label></fieldset><button>Guardar</button></form></div>`, 'Productos');
 }

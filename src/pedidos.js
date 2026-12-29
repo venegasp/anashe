@@ -35,7 +35,7 @@ export const total = (p) => p.precio + p.envio;
 /** Lo que queda antes de impuestos y publicidad. */
 export const margen = (p) => total(p) - p.costo - p.costo_envio - p.comision;
 export const comisionDe = (importe) => Math.round(importe * (config.comisionMP / 100) * 1.21);
-export const codigo = (p) => `AN-${1000 + p.id}`;
+export const codigo = (p) => `OFF-${1000 + p.id}`;
 
 const TE_TOCA = { nuevo: 'consultar el stock', pagado: 'comprar la prenda al proveedor', comprado: 'cargar el seguimiento cuando la despachen' };
 
@@ -111,7 +111,7 @@ export function arrepentirse(ref, email, motivo) {
   ref = String(ref ?? '').trim().toUpperCase().slice(0, 20);
   email = String(email ?? '').trim().toLowerCase().slice(0, 120);
   if (!ref || !email) throw new Aviso('Completá el código del pedido y el email.');
-  const id = Number(ref.replace(/^AN-?/, '')) - 1000;
+  const id = Number(ref.replace(/^OFF-?/, '')) - 1000;
   const p = Number.isInteger(id) ? porId(id) : null;
   const coincide = p && p.email === email ? p.id : null;
   const cod = 'ARR-' + randomBytes(4).toString('hex').toUpperCase();
