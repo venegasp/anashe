@@ -123,7 +123,7 @@ test('alta de producto con foto, y rechazo de archivos que no son imagen', async
   assert.equal(una, p.foto);
   const q = await editar({ portada: dos, destacado: 'on' });
   assert.equal(q.foto, `${dos},${una}`); assert.equal(q.destacado, 1);
-  assert.match(await (await fetch(base)).text(), new RegExp(`<article class="destacado"><a href="/producto/nandu"><div class="foto"><img src="/fotos/${dos}`));
+  assert.match(await (await fetch(base)).text(), new RegExp(`class="destacado"><a href="/producto/nandu">\\s*<div class="foto"><img src="/fotos/${dos}`));
   assert.equal((await editar({ quitar: una })).foto, dos);
   assert.equal((await fetch(`${base}/fotos/${una}`)).status, 404);
 });

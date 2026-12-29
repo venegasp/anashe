@@ -1,4 +1,4 @@
-# Offshoot Hype
+# Off South Hype
 
 Tienda de ropa sin stock propio: el cliente encarga, se confirma el stock con el proveedor y recién ahí se cobra.
 
@@ -39,7 +39,7 @@ En el panel, **Productos** > el producto > **Agregar fotos**. La portada se elig
 
 ## Diseño
 
-Estética de web de 1997: negro, gris de ventana, amarillo de link y azul de barra. Los colores y relieves están al principio de `public/estilo.css`; el panel usa `public/panel.css`, aparte. El logo son imágenes de 1 bit (`cartel.png`, `cartel-cel.png`, `logo.png`). El eslogan se cambia en `LEMA`, en `src/tienda.js`.
+Negro, grises gastados y trama de fotocopia, con poco texto. El color lo pone la ropa. Los estilos de la tienda están en `public/estilo.css`; el panel usa `public/panel.css`, aparte. `logo.png` tiene los 16 cuadros de la animación del logo, uno debajo del otro; `horizonte.png` es la cordillera de la entrada y `papel.png`, el fondo de las prendas. El eslogan se cambia en `LEMA`, en `src/tienda.js`.
 
 ## Archivos
 

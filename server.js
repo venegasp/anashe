@@ -15,7 +15,7 @@ import * as A from './src/admin.js';
 const { Aviso } = P;
 const publico = new URL('./public/', import.meta.url);
 const TIPOS = { css: 'text/css; charset=utf-8', woff2: 'font/woff2', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
-const ESTATICOS = new Set(['estilo.css', 'panel.css', 'archivo.woff2', 'silkscreen.woff2', 'silkscreen-bold.woff2', 'cartel.png', 'cartel-cel.png', 'logo.png', ...DIBUJOS.map((d) => `prendas/${d}.png`)]);
+const ESTATICOS = new Set(['estilo.css', 'panel.css', 'archivo.woff2', 'logo.png', 'horizonte.png', 'papel.png', ...DIBUJOS.map((d) => `prendas/${d}.png`)]);
 
 class Respuesta { constructor(cuerpo, estado = 200, cab = {}) { Object.assign(this, { cuerpo, estado, cab }); } }
 const ir = (a, cab = {}) => new Respuesta('', 303, { location: a, ...cab });
