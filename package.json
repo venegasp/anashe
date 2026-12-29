@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning server.js",
     "dev": "node --disable-warning=ExperimentalWarning --watch server.js",
+    "telegram": "node src/configurar-telegram.js",
     "test": "node --disable-warning=ExperimentalWarning --test"
   }
 }

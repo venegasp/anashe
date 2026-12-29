@@ -23,11 +23,22 @@ Puede terminar en **cancelado** (antes de pagar) o **devuelto** (después).
 
 Con `MP_ACCESS_TOKEN` el link de pago se crea solo y el pago se acredita solo. Para la acreditación, `URL_BASE` tiene que ser una dirección pública con https. Sin token, el link se pega a mano y el pago se marca a mano.
 
+## Avisos por Telegram
+
+Avisa cada encargo, pago, cambio de estado y arrepentimiento. Las visitas llegan agrupadas cada 15 minutos y sin sonido.
+
+1. En Telegram, abrir **@BotFather**, mandar `/newbot` y seguir los pasos. Devuelve un token.
+2. Pegarlo en `.env` como `TELEGRAM_TOKEN=...`. Es una clave: no compartirla.
+3. Abrir el bot nuevo, tocar **Iniciar** y escribirle "hola". Para que lo vean varias personas, agregarlo a un grupo y escribir `/start` ahí.
+4. Correr `npm run telegram`. Muestra la línea `TELEGRAM_CHAT=...` para agregar al `.env`.
+5. Correrlo otra vez: manda un aviso de prueba. Después, reiniciar la tienda.
+
 ## Archivos
 
 - `server.js`: rutas, sesión del panel y seguridad
 - `src/pedidos.js`: estados, margen y métricas
 - `src/mercadopago.js`: links de pago y avisos
+- `src/telegram.js`: avisos
 - `src/tienda.js`, `src/admin.js`: páginas
 - `data/`: base de datos y fotos. No se sube a GitHub; hay que hacerle copia de seguridad
 

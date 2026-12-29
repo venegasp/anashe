@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { config } from './src/config.js';
 import { db, sembrar, slug } from './src/db.js';
 import * as P from './src/pedidos.js';
+import { avisarVisita } from './src/telegram.js';
 import * as mp from './src/mercadopago.js';
 import * as T from './src/tienda.js';
 import * as A from './src/admin.js';
@@ -60,7 +61,8 @@ function contarVisita(req, producto) {
   if (esAdmin(req) || BOT.test(req.headers['user-agent'] ?? 'bot')) return {};
   const previo = cookies(req).v;
   const v = /^[0-9a-f]{16}$/.test(previo ?? '') ? previo : randomBytes(8).toString('hex');
-  db.prepare('INSERT OR IGNORE INTO visitas (producto_id, visitante, origen) VALUES (?,?,?)').run(producto.id, v, origenDe(req));
+  const r = db.prepare('INSERT OR IGNORE INTO visitas (producto_id, visitante, origen) VALUES (?,?,?)').run(producto.id, v, origenDe(req));
+  if (r.changes) avisarVisita(v, producto.nombre, origenDe(req));
   return { 'set-cookie': [cookie('v', v, 90 * 86400)] };
 }
 

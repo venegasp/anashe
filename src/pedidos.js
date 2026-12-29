@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { db } from './db.js';
 import { config } from './config.js';
+import { avisar } from './telegram.js';
+import { pesos } from './html.js';
 
 /** Error que se le puede mostrar a la persona tal cual. */
 export class Aviso extends Error {}
@@ -35,8 +37,15 @@ export const margen = (p) => total(p) - p.costo - p.costo_envio - p.comision;
 export const comisionDe = (importe) => Math.round(importe * (config.comisionMP / 100) * 1.21);
 export const codigo = (p) => `AN-${1000 + p.id}`;
 
+const TE_TOCA = { nuevo: 'consultar el stock', pagado: 'comprar la prenda al proveedor', comprado: 'cargar el seguimiento cuando la despachen' };
+
+/** Suma una línea al historial del pedido y la avisa por Telegram. */
 export function anotar(id, texto) {
   db.prepare('INSERT INTO historial (pedido_id, texto) VALUES (?, ?)').run(id, texto);
+  const p = porId(id);
+  // Sin nombre, teléfono ni dirección: los datos del cliente quedan sólo en el panel.
+  avisar([`${codigo(p)}: ${texto}`, `${p.producto_nombre}, talle ${p.talle}`, `Total ${pesos(total(p))}, margen ${pesos(margen(p))}`,
+    `${p.ciudad}, ${p.provincia}. Origen: ${p.origen}`, TE_TOCA[p.estado] && `Te toca: ${TE_TOCA[p.estado]}`].filter(Boolean).join('\n'), { ruta: `/admin/pedido/${id}` });
 }
 export const porId = (id) => db.prepare('SELECT * FROM pedidos WHERE id = ?').get(id);
 export const porToken = (t) => db.prepare('SELECT * FROM pedidos WHERE token = ?').get(t);
@@ -109,6 +118,7 @@ export function arrepentirse(ref, email, motivo) {
   db.prepare('INSERT INTO arrepentimientos (codigo,pedido_ref,pedido_id,email,motivo) VALUES (?,?,?,?,?)')
     .run(cod, ref, coincide, email, String(motivo ?? '').slice(0, 500));
   if (coincide) anotar(coincide, `Pidió arrepentirse de la compra (${cod})`);
+  else avisar(`Pedido de arrepentimiento ${cod}, pero el código ${ref} y el email no coinciden con ninguna compra. Revisalo en el panel.`, { ruta: '/admin' });
   return cod;
 }
 
